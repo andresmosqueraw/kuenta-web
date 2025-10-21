@@ -13,7 +13,7 @@ const baseConfig: NextConfig = {
     position: 'bottom-right',
   },
   poweredByHeader: false,
-  reactStrictMode: true,
+  reactStrictMode: false, // Temporarily disabled to prevent duplicate API calls
   outputFileTracingIncludes: {
     '/': ['./migrations/**/*'],
   },

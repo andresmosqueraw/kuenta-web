@@ -26,8 +26,9 @@ const sentryOptions: Sentry.NodeOptions | Sentry.EdgeOptions = {
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    // Run DB migrations
-    await import('./utils/DBMigration');
+    // Run DB migrations - TEMPORARILY DISABLED FOR DEBUGGING
+    // await import('./utils/DBMigration');
+    console.log('🚫 DB Migration temporarily disabled for debugging');
   }
 
   if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
