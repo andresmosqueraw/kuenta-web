@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import PosHeader from '@/components/pos/PosHeader';
 import PosSidebar from '@/components/pos/PosSidebar';
+import { globalCache } from '@/utils/GlobalCache';
 
 export default function MesasPage() {
   const router = useRouter();
@@ -127,6 +128,40 @@ export default function MesasPage() {
     console.log('💾 [MESAS] Saved restaurant to localStorage:', restaurant.name);
   };
 
+  const handleClearAll = () => {
+    console.log('🗑️ [MESAS] Clearing all cache and localStorage...');
+
+    try {
+      // Clear global cache first
+      globalCache.clearAllCaches();
+      console.log('✅ [MESAS] Global cache cleared');
+
+      // Clear all localStorage items
+      localStorage.clear();
+      console.log('✅ [MESAS] localStorage cleared');
+
+      // Clear sessionStorage as well
+      sessionStorage.clear();
+      console.log('✅ [MESAS] sessionStorage cleared');
+
+      // Show confirmation message
+      // eslint-disable-next-line no-alert
+      alert('🧹 Todo el cache y datos han sido limpiados. La página se reiniciará.');
+
+      // Reload the page
+      window.location.reload();
+    } catch (error) {
+      console.error('❌ [MESAS] Error clearing cache:', error);
+      // eslint-disable-next-line no-alert
+      alert('⚠️ Error al limpiar algunos datos, pero se procederá con la limpieza básica.');
+
+      // Fallback: clear localStorage and sessionStorage even if global cache fails
+      localStorage.clear();
+      sessionStorage.clear();
+      window.location.reload();
+    }
+  };
+
   return (
     <div className="text-blue-gray-800 bg-blue-gray-50 flex h-screen flex-row text-lg antialiased">
       <PosSidebar active="mesas" onNavigate={handleNavigate} />
@@ -137,6 +172,18 @@ export default function MesasPage() {
             selectedRestaurant={selectedRestaurant}
             onSelectRestaurant={handleSelectRestaurant}
           />
+
+          {/* Botón de Limpiar Todo */}
+          <div className="flex justify-center px-3 py-2">
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="rounded-lg bg-red-600 px-4 py-2 text-white shadow-md transition-colors hover:bg-red-700 focus:ring-2 focus:ring-red-400 focus:outline-none"
+              title="Limpiar todo el cache, localStorage y reiniciar la página"
+            >
+              🧹 Limpiar Todo
+            </button>
+          </div>
 
           <div className="flex flex-1 gap-6 px-3">
             <div className="flex-1">

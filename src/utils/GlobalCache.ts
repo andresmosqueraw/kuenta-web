@@ -121,6 +121,26 @@ class GlobalCacheManager {
   }
 
   /**
+   * Clear all caches (for complete reset)
+   */
+  clearAllCaches(): void {
+    console.log('🗑️ GlobalCache: Clearing all caches...');
+    this.cache.clear();
+
+    // Clear all localStorage items related to products and categories
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('products_') || key.startsWith('categories_') || key.startsWith('products_timestamp_'))) {
+        keysToRemove.push(key);
+      }
+    }
+
+    keysToRemove.forEach(key => localStorage.removeItem(key));
+    console.log('✅ GlobalCache: All caches cleared');
+  }
+
+  /**
    * Initialize cache from localStorage on app start
    */
   initializeFromLocalStorage(): void {
