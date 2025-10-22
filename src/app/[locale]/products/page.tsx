@@ -27,6 +27,7 @@ export default function ProductsPage() {
     available: true,
   });
   const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
 
@@ -55,6 +56,11 @@ export default function ProductsPage() {
     console.log('📦 ProductsPage: restaurantId:', restaurantId);
   }, [selectedRestaurant, restaurantId]);
 
+  // Debug log for loading states
+  useEffect(() => {
+    console.log('📦 ProductsPage: Loading states:', { loading, actionLoading, productsCount: products.length });
+  }, [loading, actionLoading, products.length]);
+
   const handleNavigate = (path: string) => {
     router.push(path);
   };
@@ -65,6 +71,40 @@ export default function ProductsPage() {
     // Save selected restaurant to localStorage for persistence across pages
     localStorage.setItem('selectedRestaurant', JSON.stringify(restaurant));
     console.log('💾 [PRODUCTS] Saved restaurant to localStorage:', restaurant.name);
+  };
+
+  // Function to force reload data from Supabase (bypass cache)
+  const forceReloadFromSupabase = async () => {
+    try {
+      console.log('🔄 [PRODUCTS] Force reloading from Supabase...');
+      setActionLoading(true);
+
+      // Clear cache first
+      clearProductCache(restaurantId);
+
+      // Load fresh data from Supabase
+      const [freshProducts, freshCategories] = await Promise.all([
+        productServiceClient.getProducts(restaurantId),
+        productServiceClient.getCategories(),
+      ]);
+
+      // Update state
+      setProducts(freshProducts);
+      setCategories(freshCategories);
+
+      // Save to cache
+      saveProductsToCache(restaurantId, freshProducts, freshCategories);
+
+      console.log('✅ [PRODUCTS] Force reload completed:', {
+        products: freshProducts.length,
+        categories: freshCategories.length,
+      });
+    } catch (err) {
+      console.error('❌ [PRODUCTS] Error force reloading:', err);
+      setError('Error al recargar los datos');
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   // Load products and categories from cache or Supabase
@@ -91,6 +131,7 @@ export default function ProductsPage() {
           console.log('📦 ProductsPage: Loading from cache...');
           setProducts(cachedProducts);
           setCategories(cachedCategories);
+          setLoading(false); // Asegurar que loading se establezca en false
           console.log('✅ ProductsPage: Data loaded from cache successfully', {
             products: cachedProducts.length,
             categories: cachedCategories.length,
@@ -160,7 +201,7 @@ export default function ProductsPage() {
 
   const handleSaveProduct = async () => {
     try {
-      setLoading(true);
+      setActionLoading(true);
 
       if (editingProduct) {
         await productServiceClient.updateProduct(editingProduct.id, {
@@ -185,35 +226,66 @@ export default function ProductsPage() {
 
       // Clear cache since products have changed
       clearProductCache(restaurantId);
+      console.log('🗑️ [PRODUCTS] Cache cleared after product update');
 
-      // Reload products
-      const updatedProducts = await productServiceClient.getProducts(restaurantId);
+      // Reload products and categories from Supabase
+      console.log('📡 [PRODUCTS] Reloading data from Supabase...');
+      const [updatedProducts, updatedCategories] = await Promise.all([
+        productServiceClient.getProducts(restaurantId),
+        productServiceClient.getCategories(),
+      ]);
+
+      // Update state with fresh data from Supabase
       setProducts(updatedProducts);
+      setCategories(updatedCategories);
+
+      // Save to cache for future use
+      saveProductsToCache(restaurantId, updatedProducts, updatedCategories);
+      console.log('✅ [PRODUCTS] Data reloaded from Supabase:', {
+        products: updatedProducts.length,
+        categories: updatedCategories.length,
+      });
+
       setIsModalOpen(false);
     } catch (err) {
       console.error('Error saving product:', err);
       setError('Error al guardar el producto');
     } finally {
-      setLoading(false);
+      setActionLoading(false);
     }
   };
 
   const handleDeleteProduct = async (productId: string) => {
     try {
-      setLoading(true);
+      setActionLoading(true);
       await productServiceClient.deleteProduct(productId);
 
       // Clear cache since products have changed
       clearProductCache(restaurantId);
+      console.log('🗑️ [PRODUCTS] Cache cleared after product deletion');
 
-      // Reload products
-      const updatedProducts = await productServiceClient.getProducts(restaurantId);
+      // Reload products and categories from Supabase
+      console.log('📡 [PRODUCTS] Reloading data from Supabase after deletion...');
+      const [updatedProducts, updatedCategories] = await Promise.all([
+        productServiceClient.getProducts(restaurantId),
+        productServiceClient.getCategories(),
+      ]);
+
+      // Update state with fresh data from Supabase
       setProducts(updatedProducts);
+      setCategories(updatedCategories);
+
+      // Save to cache for future use
+      saveProductsToCache(restaurantId, updatedProducts, updatedCategories);
+      console.log('✅ [PRODUCTS] Data reloaded from Supabase after deletion:', {
+        products: updatedProducts.length,
+        categories: updatedCategories.length,
+      });
     } catch (err) {
       console.error('Error deleting product:', err);
       setError('Error al eliminar el producto');
     } finally {
-      setLoading(false);
+      setActionLoading(false);
     }
   };
 
@@ -255,6 +327,15 @@ export default function ProductsPage() {
             </div>
           )}
 
+          {actionLoading && (
+            <div className="mx-6 mb-4 rounded-lg border border-blue-400 bg-blue-100 p-4 text-blue-700">
+              <div className="flex items-center">
+                <div className="mr-2 h-4 w-4 animate-spin rounded-full border-b-2 border-blue-600"></div>
+                Procesando acción...
+              </div>
+            </div>
+          )}
+
           <div className="mt-4 flex-1 overflow-hidden">
             <div className="flex h-full flex-col overflow-hidden">
               <div className="mb-6 px-6">
@@ -263,24 +344,34 @@ export default function ProductsPage() {
                     <h2 className="mb-2 text-3xl font-bold text-gray-800">Gestión de Productos</h2>
                     <p className="text-gray-600">Administra el catálogo de productos del restaurante</p>
                   </div>
-                  <button
-                    className="rounded-lg bg-cyan-500 px-6 py-3 text-white transition-colors hover:bg-cyan-600 disabled:opacity-50"
-                    onClick={() => {
-                      setEditingProduct(null);
-                      setFormData({
-                        name: '',
-                        price: 0,
-                        imageUrl: '',
-                        categoryId: '',
-                        description: '',
-                        available: true,
-                      });
-                      setIsModalOpen(true);
-                    }}
-                    disabled={loading}
-                  >
-                    Nuevo Producto
-                  </button>
+                  <div className="flex gap-3">
+                    <button
+                      className="rounded-lg bg-gray-500 px-4 py-3 text-white transition-colors hover:bg-gray-600 disabled:opacity-50"
+                      onClick={forceReloadFromSupabase}
+                      disabled={actionLoading}
+                      title="Recargar datos desde Supabase"
+                    >
+                      🔄 Recargar
+                    </button>
+                    <button
+                      className="rounded-lg bg-cyan-500 px-6 py-3 text-white transition-colors hover:bg-cyan-600 disabled:opacity-50"
+                      onClick={() => {
+                        setEditingProduct(null);
+                        setFormData({
+                          name: '',
+                          price: 0,
+                          imageUrl: '',
+                          categoryId: '',
+                          description: '',
+                          available: true,
+                        });
+                        setIsModalOpen(true);
+                      }}
+                      disabled={actionLoading}
+                    >
+                      Nuevo Producto
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -357,15 +448,19 @@ export default function ProductsPage() {
                                     });
                                     setIsModalOpen(true);
                                   }}
-                                  disabled={loading}
+                                  disabled={actionLoading}
                                 >
+                                  {actionLoading ? '⏳' : '✏️'}
+                                  {' '}
                                   Editar
                                 </button>
                                 <button
                                   className="flex-1 rounded-lg bg-red-500 px-3 py-2 text-white transition-colors hover:bg-red-600 disabled:opacity-50"
                                   onClick={() => handleDeleteProduct(product.id)}
-                                  disabled={loading}
+                                  disabled={actionLoading}
                                 >
+                                  {actionLoading ? '⏳' : '🗑️'}
+                                  {' '}
                                   Eliminar
                                 </button>
                               </div>
@@ -460,7 +555,7 @@ export default function ProductsPage() {
                 className="px-4 py-2 text-gray-600 transition-colors hover:text-gray-800"
                 onClick={() => setIsModalOpen(false)}
                 type="button"
-                disabled={loading}
+                disabled={actionLoading}
               >
                 Cancelar
               </button>
@@ -468,9 +563,9 @@ export default function ProductsPage() {
                 className="rounded-lg bg-cyan-500 px-6 py-2 text-white transition-colors hover:bg-cyan-600 disabled:opacity-50"
                 onClick={handleSaveProduct}
                 type="button"
-                disabled={loading || !formData.name || formData.price <= 0}
+                disabled={actionLoading || !formData.name || formData.price <= 0}
               >
-                {loading ? 'Guardando...' : (editingProduct ? 'Actualizar' : 'Guardar')}
+                {actionLoading ? 'Guardando...' : (editingProduct ? 'Actualizar' : 'Guardar')}
               </button>
             </div>
           </div>
