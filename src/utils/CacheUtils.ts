@@ -91,3 +91,36 @@ export const saveProductsToCache = (restaurantId: string, products: any[], categ
     categories: categories.length,
   });
 };
+
+/**
+ * Notify other components about product changes
+ */
+export const notifyProductChange = (restaurantId: string, action: 'create' | 'update' | 'delete') => {
+  const event = new CustomEvent('productChange', {
+    detail: {
+      restaurantId,
+      action,
+      timestamp: Date.now(),
+    },
+  });
+
+  // Dispatch the event to the window
+  window.dispatchEvent(event);
+
+  // Also store in localStorage for cross-tab communication
+  localStorage.setItem('productChangeNotification', JSON.stringify({
+    restaurantId,
+    action,
+    timestamp: Date.now(),
+  }));
+
+  console.log('📢 CacheUtils: Product change notification sent:', { restaurantId, action });
+};
+
+/**
+ * Clear product cache and notify about changes
+ */
+export const clearProductCacheAndNotify = (restaurantId: string, action: 'create' | 'update' | 'delete') => {
+  clearProductCache(restaurantId);
+  notifyProductChange(restaurantId, action);
+};

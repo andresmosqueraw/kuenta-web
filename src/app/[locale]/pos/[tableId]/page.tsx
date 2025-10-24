@@ -327,6 +327,82 @@ export default function PosTablePage(props: PosTablePageProps) {
     updateChange();
   }, [cart, cash]);
 
+  // Listen for product changes from other components
+  useEffect(() => {
+    const handleProductChange = (event: CustomEvent) => {
+      const { restaurantId: changedRestaurantId, action } = event.detail;
+
+      // Only reload if the change is for the current restaurant
+      if (changedRestaurantId === restaurantId) {
+        console.log('🔄 [POS] Product change detected:', { action, restaurantId: changedRestaurantId });
+
+        // Clear cache and reload products
+        const loadData = async () => {
+          try {
+            console.log('🔄 [POS] Reloading products due to external change...');
+            setLoading(true);
+            setError(null);
+
+            const [productsData, categoriesData] = await Promise.all([
+              productServiceClient.getAvailableProducts(restaurantId),
+              productServiceClient.getCategories(),
+            ]);
+
+            // Update caches
+            saveProductsToCache(restaurantId, productsData, categoriesData);
+            globalCache.clearRestaurantCache(restaurantId);
+            await globalCache.preloadRestaurantData(restaurantId);
+
+            setProducts(productsData);
+            setCategories(categoriesData);
+            setFilteredProducts(productsData);
+
+            console.log('✅ [POS] Products reloaded due to external change:', productsData.length);
+          } catch (err) {
+            console.error('❌ [POS] Error reloading products:', err);
+            setError('Error al recargar los productos');
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        loadData();
+      }
+    };
+
+    // Listen for custom events
+    window.addEventListener('productChange', handleProductChange as EventListener);
+
+    // Also check localStorage for cross-tab notifications
+    const checkForNotifications = () => {
+      const notification = localStorage.getItem('productChangeNotification');
+      if (notification) {
+        try {
+          const { restaurantId: changedRestaurantId, action } = JSON.parse(notification);
+          if (changedRestaurantId === restaurantId) {
+            console.log('🔄 [POS] Cross-tab product change detected:', { action, restaurantId: changedRestaurantId });
+            handleProductChange({ detail: { restaurantId: changedRestaurantId, action } } as CustomEvent);
+            // Clear the notification to avoid duplicate processing
+            localStorage.removeItem('productChangeNotification');
+          }
+        } catch (err) {
+          console.warn('⚠️ [POS] Error parsing product change notification:', err);
+        }
+      }
+    };
+
+    // Check for notifications on mount
+    checkForNotifications();
+
+    // Set up interval to check for cross-tab notifications
+    const interval = setInterval(checkForNotifications, 1000);
+
+    return () => {
+      window.removeEventListener('productChange', handleProductChange as EventListener);
+      clearInterval(interval);
+    };
+  }, [restaurantId]);
+
   // Cargar carrito desde localStorage al montar el componente
   useEffect(() => {
     if (!restaurantId || restaurantId === 'default-restaurant-id') {

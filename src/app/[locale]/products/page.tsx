@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import PosHeader from '@/components/pos/PosHeader';
 import PosSidebar from '@/components/pos/PosSidebar';
 import { productServiceClient } from '@/services/ProductServiceClient';
-import { clearProductCache, getCachedCategories, getCachedProducts, isCacheValid, saveProductsToCache } from '@/utils/CacheUtils';
+import { clearProductCache, clearProductCacheAndNotify, getCachedCategories, getCachedProducts, isCacheValid, saveProductsToCache } from '@/utils/CacheUtils';
 
 export default function ProductsPage() {
   const router = useRouter();
@@ -224,9 +224,9 @@ export default function ProductsPage() {
         });
       }
 
-      // Clear cache since products have changed
-      clearProductCache(restaurantId);
-      console.log('🗑️ [PRODUCTS] Cache cleared after product update');
+      // Clear cache and notify other components
+      clearProductCacheAndNotify(restaurantId, editingProduct ? 'update' : 'create');
+      console.log('🗑️ [PRODUCTS] Cache cleared and notification sent after product update');
 
       // Reload products and categories from Supabase
       console.log('📡 [PRODUCTS] Reloading data from Supabase...');
@@ -260,9 +260,9 @@ export default function ProductsPage() {
       setActionLoading(true);
       await productServiceClient.deleteProduct(productId);
 
-      // Clear cache since products have changed
-      clearProductCache(restaurantId);
-      console.log('🗑️ [PRODUCTS] Cache cleared after product deletion');
+      // Clear cache and notify other components
+      clearProductCacheAndNotify(restaurantId, 'delete');
+      console.log('🗑️ [PRODUCTS] Cache cleared and notification sent after product deletion');
 
       // Reload products and categories from Supabase
       console.log('📡 [PRODUCTS] Reloading data from Supabase after deletion...');
