@@ -823,10 +823,10 @@ export default function PosTablePage(props: PosTablePageProps) {
                               </div>
                             )
                           : (
-                              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+                              <div className="grid grid-cols-2 gap-10 md:grid-cols-3 lg:grid-cols-4">
                                 {filteredProducts.map(product => (
                                   <button
-                                    className="flex h-40 cursor-pointer flex-col overflow-hidden rounded-2xl bg-white text-left shadow transition-shadow select-none hover:shadow-lg"
+                                    className="flex h-48 cursor-pointer flex-col overflow-hidden rounded-2xl border-2 border-gray-800 bg-white text-left shadow transition-shadow select-none hover:shadow-lg"
                                     key={product.id}
                                     onClick={() => addToCart(product)}
                                     title={product.name}
@@ -841,11 +841,11 @@ export default function PosTablePage(props: PosTablePageProps) {
                                           e.currentTarget.src = '/assets/images/placeholder.jpg';
                                         }}
                                       />
-                                      <div className="bg-opacity-90 absolute top-2 right-2 rounded-xl bg-gray-800 px-3 py-1 text-lg font-bold text-white shadow">
+                                      <div className="absolute top-2 right-2 rounded-xl border border-black bg-white px-3 py-1 text-xl font-bold text-black shadow">
                                         {priceFormat(product.price)}
                                       </div>
                                     </div>
-                                    <div className="flex flex-1 flex-col justify-center px-3 pt-2 pb-3 text-base">
+                                    <div className="flex flex-1 flex-col justify-center px-4 pt-3 pb-4 text-base">
                                       <p className="mb-1 line-clamp-3 text-2xl leading-tight break-words">
                                         {product.name}
                                       </p>
