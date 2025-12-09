@@ -26,11 +26,8 @@ class GlobalCacheManager {
    * Pre-load products and categories for a restaurant
    */
   async preloadRestaurantData(restaurantId: string): Promise<void> {
-    console.log('🚀 GlobalCache: Pre-loading data for restaurant:', restaurantId);
-
     // Check if already loading
     if (this.loadingPromises.has(restaurantId)) {
-      console.log('⏳ GlobalCache: Already loading data for restaurant:', restaurantId);
       return this.loadingPromises.get(restaurantId);
     }
 
@@ -41,7 +38,6 @@ class GlobalCacheManager {
       const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
       if (now - cached.timestamp < CACHE_DURATION) {
-        console.log('✅ GlobalCache: Data already cached for restaurant:', restaurantId);
         return Promise.resolve();
       }
     }
@@ -58,33 +54,21 @@ class GlobalCacheManager {
   }
 
   private async loadRestaurantData(restaurantId: string): Promise<void> {
-    try {
-      console.log('📡 GlobalCache: Loading data from Supabase for restaurant:', restaurantId);
+    const [products, categories] = await Promise.all([
+      productServiceClient.getAvailableProducts(restaurantId),
+      productServiceClient.getCategories(),
+    ]);
 
-      const [products, categories] = await Promise.all([
-        productServiceClient.getAvailableProducts(restaurantId),
-        productServiceClient.getCategories(),
-      ]);
+    this.cache.set(restaurantId, {
+      products,
+      categories,
+      timestamp: Date.now(),
+    });
 
-      this.cache.set(restaurantId, {
-        products,
-        categories,
-        timestamp: Date.now(),
-      });
-
-      // Also save to localStorage for persistence
-      localStorage.setItem(`products_${restaurantId}`, JSON.stringify(products));
-      localStorage.setItem(`categories_${restaurantId}`, JSON.stringify(categories));
-      localStorage.setItem(`products_timestamp_${restaurantId}`, Date.now().toString());
-
-      console.log('✅ GlobalCache: Data loaded and cached for restaurant:', restaurantId, {
-        products: products.length,
-        categories: categories.length,
-      });
-    } catch (error) {
-      console.error('❌ GlobalCache: Error loading data for restaurant:', restaurantId, error);
-      throw error;
-    }
+    // Also save to localStorage for persistence
+    localStorage.setItem(`products_${restaurantId}`, JSON.stringify(products));
+    localStorage.setItem(`categories_${restaurantId}`, JSON.stringify(categories));
+    localStorage.setItem(`products_timestamp_${restaurantId}`, Date.now().toString());
   }
 
   /**
@@ -97,10 +81,8 @@ class GlobalCacheManager {
       const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
       if (now - cached.timestamp < CACHE_DURATION) {
-        console.log('📦 GlobalCache: Returning cached data for restaurant:', restaurantId);
         return cached;
       } else {
-        console.log('⏰ GlobalCache: Cache expired for restaurant:', restaurantId);
         this.cache.delete(restaurantId);
       }
     }
@@ -111,7 +93,6 @@ class GlobalCacheManager {
    * Clear cache for a restaurant (when products are modified)
    */
   clearRestaurantCache(restaurantId: string): void {
-    console.log('🗑️ GlobalCache: Clearing cache for restaurant:', restaurantId);
     this.cache.delete(restaurantId);
 
     // Also clear localStorage
@@ -124,7 +105,6 @@ class GlobalCacheManager {
    * Clear all caches (for complete reset)
    */
   clearAllCaches(): void {
-    console.log('🗑️ GlobalCache: Clearing all caches...');
     this.cache.clear();
 
     // Clear all localStorage items related to products and categories
@@ -137,19 +117,15 @@ class GlobalCacheManager {
     }
 
     keysToRemove.forEach(key => localStorage.removeItem(key));
-    console.log('✅ GlobalCache: All caches cleared');
   }
 
   /**
    * Initialize cache from localStorage on app start
    */
   initializeFromLocalStorage(): void {
-    console.log('🔄 GlobalCache: Initializing from localStorage...');
-
     // Find all restaurant data in localStorage
     const keys = Object.keys(localStorage);
     const restaurantIds = new Set<string>();
-
     keys.forEach((key) => {
       if (key.startsWith('products_') && !key.includes('timestamp')) {
         const restaurantId = key.replace('products_', '');
@@ -173,14 +149,9 @@ class GlobalCacheManager {
             categories: parsedCategories,
             timestamp: parsedTimestamp,
           });
-
-          console.log('📦 GlobalCache: Loaded from localStorage for restaurant:', restaurantId, {
-            products: parsedProducts.length,
-            categories: parsedCategories.length,
-          });
         }
-      } catch (error) {
-        console.warn('⚠️ GlobalCache: Error loading from localStorage for restaurant:', restaurantId, error);
+      } catch {
+        // Ignore localStorage errors
       }
     });
   }

@@ -11,18 +11,11 @@ export async function GET(request: NextRequest) {
     const availableOnly = searchParams.get('availableOnly') === 'true';
     const categoryId = searchParams.get('categoryId');
     const search = searchParams.get('search');
-
-    console.log('📦 API Products: Starting to fetch products from Supabase...');
-    console.log('📦 API Products: Parameters:', { restaurantId, availableOnly, categoryId, search });
-
     // Use Supabase REST API instead of direct database connection
     const supabase = createClient(
       Env.SUPABASE_URL,
       Env.SUPABASE_ANON_KEY,
     );
-
-    console.log('📦 API Products: Supabase client created, building query...');
-
     // Build query - Simplified to avoid join issues
     let query = supabase
       .from('products')
@@ -49,12 +42,7 @@ export async function GET(request: NextRequest) {
       query = query.eq('category_id', categoryId);
     }
 
-    console.log('📦 API Products: Executing Supabase query...');
     const { data: products, error } = await query.order('name', { ascending: true });
-
-    console.log('📦 API Products: Supabase query completed');
-    console.log('📦 API Products: Error:', error);
-    console.log('📦 API Products: Raw data count:', products?.length || 0);
 
     if (error) {
       console.error('📦 API Products: Supabase error:', error);
@@ -87,7 +75,6 @@ export async function GET(request: NextRequest) {
       categoryName: product.category,
     }));
 
-    console.log('📦 API Products: Successfully returning products:', transformedProducts.length, 'products');
     return NextResponse.json({
       success: true,
       data: transformedProducts,
@@ -107,9 +94,6 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { restaurantId, name, price, imageUrl, categoryId, description, available } = body;
-
-    console.log('➕ API Products: Creating new product:', { restaurantId, name, price, imageUrl, categoryId, description, available });
-
     if (!name || !price || !restaurantId) {
       console.error('➕ API Products: Missing required fields');
       return NextResponse.json({
@@ -123,9 +107,6 @@ export async function POST(request: NextRequest) {
       Env.SUPABASE_URL,
       Env.SUPABASE_ANON_KEY,
     );
-
-    console.log('➕ API Products: Supabase client created, inserting product...');
-
     const { data: newProduct, error } = await supabase
       .from('products')
       .insert({
@@ -140,10 +121,6 @@ export async function POST(request: NextRequest) {
       .select()
       .single();
 
-    console.log('➕ API Products: Supabase insert completed');
-    console.log('➕ API Products: Error:', error);
-    console.log('➕ API Products: New product:', newProduct);
-
     if (error) {
       console.error('➕ API Products: Supabase error:', error);
       throw new Error(`Supabase error: ${error.message}`);
@@ -156,7 +133,6 @@ export async function POST(request: NextRequest) {
       }, { status: 500 });
     }
 
-    console.log('➕ API Products: Successfully created product:', newProduct.id);
     return NextResponse.json({
       success: true,
       data: {

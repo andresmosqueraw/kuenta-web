@@ -17,13 +17,10 @@ export default function MesasPage() {
     if (savedRestaurant) {
       try {
         const restaurant = JSON.parse(savedRestaurant);
-        console.log('🏪 [MESAS] Loading selected restaurant from localStorage:', restaurant);
         setSelectedRestaurant(restaurant);
-      } catch (error) {
-        console.error('❌ [MESAS] Error parsing saved restaurant:', error);
+      } catch {
+        // Ignore parsing errors
       }
-    } else {
-      console.log('⚠️ [MESAS] No saved restaurant found in localStorage');
     }
   }, []);
 
@@ -42,37 +39,31 @@ export default function MesasPage() {
   // Función para verificar si una mesa tiene productos en el carrito
   const checkTableCart = (tableId: string) => {
     if (!selectedRestaurant || selectedRestaurant.id === 'default-restaurant-id') {
-      console.log(`⚠️ [MESAS] No hay restaurante seleccionado para mesa ${tableId}`);
       return false;
     }
 
     try {
       const cartKey = `cart_${selectedRestaurant.id}_${tableId}`;
       const cartData = localStorage.getItem(cartKey);
-      console.log(`🔍 [MESAS] Verificando carrito para mesa ${tableId} del restaurante ${selectedRestaurant.name}:`, cartData);
       if (cartData) {
         const parsed = JSON.parse(cartData);
         const hasItems = parsed && parsed.length > 0;
-        console.log(`📦 [MESAS] Mesa ${tableId} tiene ${parsed?.length || 0} productos:`, hasItems);
         return hasItems;
       }
       return false;
-    } catch (e) {
-      console.error(`❌ [MESAS] Error al verificar carrito de mesa ${tableId}:`, e);
+    } catch {
       return false;
     }
   };
 
   // Función para actualizar el estado de las mesas con carrito
   const updateTablesWithCart = () => {
-    console.log('🔄 [MESAS] Actualizando estado de mesas con carrito...');
     const tablesWithItems = new Set<string>();
 
     // Verificar mesas normales
     tables.forEach((table) => {
       if (checkTableCart(table.id)) {
         tablesWithItems.add(table.id);
-        console.log(`✅ [MESAS] Mesa ${table.id} tiene productos`);
       }
     });
 
@@ -80,11 +71,9 @@ export default function MesasPage() {
     deliveries.forEach((delivery) => {
       if (checkTableCart(delivery.id)) {
         tablesWithItems.add(delivery.id);
-        console.log(`✅ [MESAS] Domicilio ${delivery.id} tiene productos`);
       }
     });
 
-    console.log('📊 [MESAS] Mesas con productos:', Array.from(tablesWithItems));
     setTablesWithCart(tablesWithItems);
   };
 
@@ -121,28 +110,20 @@ export default function MesasPage() {
   };
 
   const handleSelectRestaurant = (restaurant: Restaurant) => {
-    console.log('🏪 [MESAS] Selecting restaurant:', restaurant);
     setSelectedRestaurant(restaurant);
     // Save selected restaurant to localStorage for persistence across pages
     localStorage.setItem('selectedRestaurant', JSON.stringify(restaurant));
-    console.log('💾 [MESAS] Saved restaurant to localStorage:', restaurant.name);
   };
-
   const handleClearAll = () => {
-    console.log('🗑️ [MESAS] Clearing all cache and localStorage...');
-
     try {
       // Clear global cache first
       globalCache.clearAllCaches();
-      console.log('✅ [MESAS] Global cache cleared');
 
       // Clear all localStorage items
       localStorage.clear();
-      console.log('✅ [MESAS] localStorage cleared');
 
       // Clear sessionStorage as well
       sessionStorage.clear();
-      console.log('✅ [MESAS] sessionStorage cleared');
 
       // Show confirmation message
       // eslint-disable-next-line no-alert
@@ -150,8 +131,7 @@ export default function MesasPage() {
 
       // Reload the page
       window.location.reload();
-    } catch (error) {
-      console.error('❌ [MESAS] Error clearing cache:', error);
+    } catch {
       // eslint-disable-next-line no-alert
       alert('⚠️ Error al limpiar algunos datos, pero se procederá con la limpieza básica.');
 

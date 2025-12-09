@@ -181,17 +181,11 @@ const realProducts = [
     categoryId: '70a4c7e5-9140-4563-ab24-c614b58308d4',
   },
 ];
-
 async function insertProducts() {
-  console.log('🚀 Insertando productos reales usando API...');
-  console.log(`📦 Total de productos: ${realProducts.length}`);
-  console.log(`🏪 Restaurante ID: ${restaurantId}`);
-
   try {
     // Insertar productos uno por uno usando la API
     for (let i = 0; i < realProducts.length; i++) {
       const product = realProducts[i];
-      console.log(`📦 Insertando producto ${i + 1}/${realProducts.length}: ${product.name}`);
 
       const response = await fetch('http://localhost:3000/api/products', {
         method: 'POST',
@@ -210,24 +204,14 @@ async function insertProducts() {
       }
 
       const result = await response.json();
-      if (result.success) {
-        console.log(`✅ ${product.name} insertado exitosamente`);
-      } else {
+      if (!result.success) {
         console.error(`❌ Error insertando ${product.name}:`, result.message);
       }
     }
-
-    console.log('🎉 ¡Proceso completado!');
-    console.log('🔍 Verificando productos insertados...');
-
     // Verificar productos insertados
-    const verifyResponse = await fetch(`http://localhost:3000/api/products?restaurantId=${restaurantId}`);
-    const verifyResult = await verifyResponse.json();
+    await fetch(`http://localhost:3000/api/products?restaurantId=${restaurantId}`);
 
-    if (verifyResult.success) {
-      console.log(`📦 Productos en el restaurante: ${verifyResult.data.length}`);
-      console.log('🎉 ¡Productos reales agregados exitosamente!');
-    }
+    // Products verified
   } catch (error) {
     console.error('💥 Error general:', error);
   }

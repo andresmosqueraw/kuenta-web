@@ -10,25 +10,16 @@ if (!supabaseUrl || !supabaseKey) {
 }
 
 const supabase = createClient(supabaseUrl, supabaseKey);
-
 async function applyMigration() {
-  console.log('🔄 Aplicando migración en Supabase...');
-
   try {
     // Paso 1: Eliminar la restricción de clave foránea
-    console.log('🔧 Paso 1: Eliminando restricción de clave foránea...');
-    const { error: dropConstraintError } = await supabase.rpc('exec_sql', {
+    await supabase.rpc('exec_sql', {
       sql: 'ALTER TABLE "sales" DROP CONSTRAINT IF EXISTS "sales_table_id_tables_id_fk";',
     });
 
-    if (dropConstraintError) {
-      console.log('⚠️ Error al eliminar restricción (puede que no exista):', dropConstraintError.message);
-    } else {
-      console.log('✅ Restricción eliminada exitosamente');
-    }
+    // Constraint may or may not exist, ignore errors
 
     // Paso 2: Cambiar el tipo de columna
-    console.log('🔧 Paso 2: Cambiando tipo de columna table_id...');
     const { error: alterColumnError } = await supabase.rpc('exec_sql', {
       sql: 'ALTER TABLE "sales" ALTER COLUMN "table_id" SET DATA TYPE varchar(100);',
     });
@@ -37,11 +28,7 @@ async function applyMigration() {
       console.error('❌ Error al cambiar tipo de columna:', alterColumnError);
       throw alterColumnError;
     }
-
-    console.log('✅ Tipo de columna cambiado exitosamente');
-
     // Paso 3: Verificar el cambio
-    console.log('🔍 Paso 3: Verificando el cambio...');
     const { data: testData, error: testError } = await supabase
       .from('sales')
       .insert([{
@@ -65,29 +52,18 @@ async function applyMigration() {
       .single();
 
     if (testError) {
-      console.error('❌ Error al verificar migración:', testError);
       throw testError;
     }
-
-    console.log('✅ Migración verificada exitosamente:', testData);
-
     // Limpiar el registro de prueba
-    const { error: deleteError } = await supabase
+    await supabase
       .from('sales')
       .delete()
       .eq('id', testData.id);
 
-    if (deleteError) {
-      console.log('⚠️ No se pudo eliminar el registro de prueba:', deleteError);
-    } else {
-      console.log('🧹 Registro de prueba eliminado');
-    }
-
-    console.log('🎉 ¡Migración aplicada exitosamente en Supabase!');
+    // Ignore delete errors for test data
   } catch (error) {
     console.error('❌ Error al aplicar migración:', error);
     process.exit(1);
   }
 }
-
 applyMigration();

@@ -25,13 +25,10 @@ export default function OrdersPage() {
     if (savedRestaurant) {
       try {
         const restaurant = JSON.parse(savedRestaurant);
-        console.log('🛒 [ORDERS] Loading selected restaurant from localStorage:', restaurant);
         setSelectedRestaurant(restaurant);
-      } catch (error) {
-        console.error('❌ [ORDERS] Error parsing saved restaurant:', error);
+      } catch {
+        // Ignore parsing errors
       }
-    } else {
-      console.log('⚠️ [ORDERS] No saved restaurant found in localStorage');
     }
   }, []);
 
@@ -43,11 +40,9 @@ export default function OrdersPage() {
     setSelectedRestaurant(restaurant);
     // Save selected restaurant to localStorage for persistence across pages
     localStorage.setItem('selectedRestaurant', JSON.stringify(restaurant));
-    console.log('💾 [ORDERS] Saved restaurant to localStorage:', restaurant.name);
   };
 
   const handleSelectSale = (sale: SaleWithItems) => {
-    console.log('🛒 [Orders] Seleccionando orden:', sale.receipt_number);
     setSelectedSale(sale);
     setShowModal(true);
   };
@@ -61,13 +56,11 @@ export default function OrdersPage() {
   useEffect(() => {
     const loadSales = async () => {
       if (!selectedRestaurant || selectedRestaurant.id === 'default-restaurant-id') {
-        console.log('⚠️ [Orders] No hay restaurante seleccionado, no se pueden cargar ventas');
         setSales([]);
         setLoading(false);
         return;
       }
 
-      console.log('🛒 [Orders] Cargando ventas para restaurante:', selectedRestaurant.name);
       setLoading(true);
       setError(null);
 
@@ -79,10 +72,8 @@ export default function OrdersPage() {
         }
 
         const salesData = await response.json();
-        console.log('✅ [Orders] Ventas cargadas:', salesData.length);
         setSales(salesData);
-      } catch (err) {
-        console.error('❌ [Orders] Error al cargar ventas:', err);
+      } catch {
         setError('Error al cargar las ventas. Verifica la conexión.');
         setSales([]);
       } finally {

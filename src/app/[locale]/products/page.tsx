@@ -37,46 +37,29 @@ export default function ProductsPage() {
     if (savedRestaurant) {
       try {
         const restaurant = JSON.parse(savedRestaurant);
-        console.log('📦 [PRODUCTS] Loading selected restaurant from localStorage:', restaurant);
         setSelectedRestaurant(restaurant);
-      } catch (error) {
-        console.error('❌ [PRODUCTS] Error parsing saved restaurant:', error);
+      } catch {
+        // Ignore parsing errors
       }
-    } else {
-      console.log('⚠️ [PRODUCTS] No saved restaurant found in localStorage');
     }
   }, []);
 
   // Default restaurant ID - in a real app, this would come from user context
   const restaurantId = selectedRestaurant?.id || 'default-restaurant-id';
 
-  // Debug log for selectedRestaurant changes
-  useEffect(() => {
-    console.log('📦 ProductsPage: selectedRestaurant changed:', selectedRestaurant?.name || 'undefined');
-    console.log('📦 ProductsPage: restaurantId:', restaurantId);
-  }, [selectedRestaurant, restaurantId]);
-
-  // Debug log for loading states
-  useEffect(() => {
-    console.log('📦 ProductsPage: Loading states:', { loading, actionLoading, productsCount: products.length });
-  }, [loading, actionLoading, products.length]);
-
   const handleNavigate = (path: string) => {
     router.push(path);
   };
 
   const handleSelectRestaurant = (restaurant: Restaurant) => {
-    console.log('📦 ProductsPage: handleSelectRestaurant called with:', restaurant.name);
     setSelectedRestaurant(restaurant);
     // Save selected restaurant to localStorage for persistence across pages
     localStorage.setItem('selectedRestaurant', JSON.stringify(restaurant));
-    console.log('💾 [PRODUCTS] Saved restaurant to localStorage:', restaurant.name);
   };
 
   // Function to force reload data from Supabase (bypass cache)
   const forceReloadFromSupabase = async () => {
     try {
-      console.log('🔄 [PRODUCTS] Force reloading from Supabase...');
       setActionLoading(true);
 
       // Clear cache first
@@ -91,16 +74,9 @@ export default function ProductsPage() {
       // Update state
       setProducts(freshProducts);
       setCategories(freshCategories);
-
       // Save to cache
       saveProductsToCache(restaurantId, freshProducts, freshCategories);
-
-      console.log('✅ [PRODUCTS] Force reload completed:', {
-        products: freshProducts.length,
-        categories: freshCategories.length,
-      });
-    } catch (err) {
-      console.error('❌ [PRODUCTS] Error force reloading:', err);
+    } catch {
       setError('Error al recargar los datos');
     } finally {
       setActionLoading(false);
@@ -112,15 +88,10 @@ export default function ProductsPage() {
     const loadData = async () => {
       // Don't load if restaurantId is still default
       if (restaurantId === 'default-restaurant-id') {
-        console.log('📦 ProductsPage: Skipping load - restaurant not selected yet');
         return;
       }
 
       // Check cache first
-      console.log('🔍 ProductsPage: Checking cache for products...', {
-        restaurantId,
-        cacheValid: isCacheValid(restaurantId),
-      });
 
       // Try to load from cache first
       if (isCacheValid(restaurantId)) {
@@ -128,22 +99,15 @@ export default function ProductsPage() {
         const cachedCategories = getCachedCategories(restaurantId);
 
         if (cachedProducts && cachedCategories) {
-          console.log('📦 ProductsPage: Loading from cache...');
           setProducts(cachedProducts);
           setCategories(cachedCategories);
           setLoading(false); // Asegurar que loading se establezca en false
-          console.log('✅ ProductsPage: Data loaded from cache successfully', {
-            products: cachedProducts.length,
-            categories: cachedCategories.length,
-          });
           return;
         }
       }
 
       // Load from Supabase if cache is invalid or doesn't exist
       try {
-        console.log('📦 ProductsPage: Loading from Supabase...');
-        console.log('📦 ProductsPage: Restaurant ID:', restaurantId);
         setLoading(true);
         setError(null);
 
@@ -155,12 +119,9 @@ export default function ProductsPage() {
         // Save to cache
         saveProductsToCache(restaurantId, productsData, categoriesData);
 
-        console.log('📦 ProductsPage: Products loaded:', productsData.length, 'products');
-        console.log('📦 ProductsPage: Categories loaded:', categoriesData.length, 'categories');
         setProducts(productsData);
         setCategories(categoriesData);
-      } catch (err) {
-        console.error('📦 ProductsPage: Error loading data:', err);
+      } catch {
         setError('Error al cargar los datos. Verifica la conexión a la base de datos.');
       } finally {
         setLoading(false);
@@ -172,9 +133,7 @@ export default function ProductsPage() {
 
   // Auto-select first restaurant if none is selected
   useEffect(() => {
-    if (!selectedRestaurant) {
-      console.log('📦 ProductsPage: No restaurant selected, will wait for PosHeader to select one');
-    }
+    // Restaurant selection handled elsewhere
   }, [selectedRestaurant]);
 
   const categoryOptions = useMemo(() => [
@@ -226,10 +185,8 @@ export default function ProductsPage() {
 
       // Clear cache and notify other components
       clearProductCacheAndNotify(restaurantId, editingProduct ? 'update' : 'create');
-      console.log('🗑️ [PRODUCTS] Cache cleared and notification sent after product update');
 
       // Reload products and categories from Supabase
-      console.log('📡 [PRODUCTS] Reloading data from Supabase...');
       const [updatedProducts, updatedCategories] = await Promise.all([
         productServiceClient.getProducts(restaurantId),
         productServiceClient.getCategories(),
@@ -241,14 +198,9 @@ export default function ProductsPage() {
 
       // Save to cache for future use
       saveProductsToCache(restaurantId, updatedProducts, updatedCategories);
-      console.log('✅ [PRODUCTS] Data reloaded from Supabase:', {
-        products: updatedProducts.length,
-        categories: updatedCategories.length,
-      });
 
       setIsModalOpen(false);
-    } catch (err) {
-      console.error('Error saving product:', err);
+    } catch {
       setError('Error al guardar el producto');
     } finally {
       setActionLoading(false);
@@ -262,10 +214,8 @@ export default function ProductsPage() {
 
       // Clear cache and notify other components
       clearProductCacheAndNotify(restaurantId, 'delete');
-      console.log('🗑️ [PRODUCTS] Cache cleared and notification sent after product deletion');
 
       // Reload products and categories from Supabase
-      console.log('📡 [PRODUCTS] Reloading data from Supabase after deletion...');
       const [updatedProducts, updatedCategories] = await Promise.all([
         productServiceClient.getProducts(restaurantId),
         productServiceClient.getCategories(),
@@ -277,12 +227,7 @@ export default function ProductsPage() {
 
       // Save to cache for future use
       saveProductsToCache(restaurantId, updatedProducts, updatedCategories);
-      console.log('✅ [PRODUCTS] Data reloaded from Supabase after deletion:', {
-        products: updatedProducts.length,
-        categories: updatedCategories.length,
-      });
-    } catch (err) {
-      console.error('Error deleting product:', err);
+    } catch {
       setError('Error al eliminar el producto');
     } finally {
       setActionLoading(false);

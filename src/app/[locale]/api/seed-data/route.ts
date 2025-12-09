@@ -4,12 +4,8 @@ import { createSupabaseConnection } from '@/utils/SupabaseConnection';
 
 export async function POST() {
   try {
-    console.log('🌱 Starting data seeding...');
-
     const db = createSupabaseConnection();
-
     // Create a default restaurant
-    console.log('🏪 Creating default restaurant...');
     const [restaurant] = await db
       .insert(restaurantsSchema)
       .values({
@@ -23,11 +19,7 @@ export async function POST() {
     if (!restaurant) {
       throw new Error('Failed to create restaurant');
     }
-
-    console.log('✅ Restaurant created:', restaurant.id);
-
     // Create categories
-    console.log('📂 Creating categories...');
     const categories = [
       { name: 'Bebidas', description: 'Bebidas frías y calientes' },
       { name: 'Desayunos', description: 'Desayunos y almuerzos' },
@@ -44,11 +36,7 @@ export async function POST() {
     if (!createdCategories || createdCategories.length === 0) {
       throw new Error('Failed to create categories');
     }
-
-    console.log('✅ Categories created:', createdCategories.length);
-
     // Create tables
-    console.log('🪑 Creating tables...');
     const tables = [
       { restaurantId: restaurant.id, tableNumber: 'Mesa 1', capacity: 4, status: 'available', location: 'Salón Principal' },
       { restaurantId: restaurant.id, tableNumber: 'Mesa 2', capacity: 2, status: 'available', location: 'Salón Principal' },
@@ -68,11 +56,7 @@ export async function POST() {
     if (!createdTables || createdTables.length === 0) {
       throw new Error('Failed to create tables');
     }
-
-    console.log('✅ Tables created:', createdTables.length);
-
     // Create products
-    console.log('🍕 Creating products...');
     const products = [
       // Bebidas
       {
@@ -201,9 +185,6 @@ export async function POST() {
     if (!createdProducts || createdProducts.length === 0) {
       throw new Error('Failed to create products');
     }
-
-    console.log('✅ Products created:', createdProducts.length);
-
     return NextResponse.json({
       success: true,
       message: 'Data seeded successfully!',

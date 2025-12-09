@@ -3,10 +3,7 @@ import { testSupabaseConnection } from '@/utils/SupabaseTest';
 
 export async function GET() {
   try {
-    console.log('🧪 Starting Supabase connection test...');
-
     const success = await testSupabaseConnection();
-
     if (success) {
       return NextResponse.json({
         success: true,

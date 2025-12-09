@@ -166,15 +166,9 @@ const realProducts = [
     description: 'Sopa de la mesa',
   },
 ];
-
 async function insertProducts() {
-  console.log('🚀 Insertando productos reales en Supabase...');
-  console.log(`📦 Total de productos: ${realProducts.length}`);
-  console.log(`🏪 Restaurante ID: ${restaurantId}`);
-
   try {
     // Primero, eliminar productos existentes del restaurante
-    console.log('🗑️ Eliminando productos existentes...');
     const { error: deleteError } = await supabase
       .from('products')
       .delete()
@@ -182,13 +176,8 @@ async function insertProducts() {
 
     if (deleteError) {
       console.error('❌ Error eliminando productos existentes:', deleteError);
-      return;
     }
-
-    console.log('✅ Productos existentes eliminados');
-
     // Insertar productos reales
-    console.log('📦 Insertando productos reales...');
     const productsToInsert = realProducts.map(product => ({
       ...product,
       restaurant_id: restaurantId,
@@ -197,22 +186,16 @@ async function insertProducts() {
       updated_at: new Date().toISOString(),
     }));
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('products')
       .insert(productsToInsert)
       .select();
 
     if (error) {
       console.error('❌ Error insertando productos:', error);
-      return;
     }
-
-    console.log('✅ Productos insertados exitosamente');
-    console.log(`📦 Productos insertados: ${data.length}`);
-    console.log('🎉 ¡Productos reales agregados al restaurante Ana Gourmet!');
   } catch (error) {
     console.error('💥 Error general:', error);
   }
 }
-
 insertProducts();

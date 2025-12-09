@@ -31,22 +31,16 @@ export class ProductServiceClient {
   // Get all products for a restaurant
   async getProducts(restaurantId: string): Promise<ProductWithCategory[]> {
     try {
-      console.log('📦 ProductServiceClient: Fetching products for restaurant:', restaurantId);
       const response = await fetch(`${this.baseUrl}/products?restaurantId=${restaurantId}`);
-      console.log('📦 ProductServiceClient: API response status:', response.status);
 
       const result = await response.json();
-      console.log('📦 ProductServiceClient: API response data:', result);
 
       if (!result.success) {
-        console.error('📦 ProductServiceClient: API returned error:', result.message);
         throw new Error(result.message || 'Error fetching products');
       }
 
-      console.log('📦 ProductServiceClient: Successfully fetched products:', result.data?.length || 0, 'products');
       return result.data;
-    } catch (error) {
-      console.error('📦 ProductServiceClient: Error fetching products:', error);
+    } catch {
       throw new Error('Failed to fetch products');
     }
   }
@@ -54,22 +48,16 @@ export class ProductServiceClient {
   // Get available products only
   async getAvailableProducts(restaurantId: string): Promise<ProductWithCategory[]> {
     try {
-      console.log('📦 ProductServiceClient: Fetching available products for restaurant:', restaurantId);
       const response = await fetch(`${this.baseUrl}/products?restaurantId=${restaurantId}&availableOnly=true`);
-      console.log('📦 ProductServiceClient: API response status:', response.status);
 
       const result = await response.json();
-      console.log('📦 ProductServiceClient: API response data:', result);
 
       if (!result.success) {
-        console.error('📦 ProductServiceClient: API returned error:', result.message);
         throw new Error(result.message || 'Error fetching available products');
       }
 
-      console.log('📦 ProductServiceClient: Successfully fetched available products:', result.data?.length || 0, 'products');
       return result.data;
-    } catch (error) {
-      console.error('📦 ProductServiceClient: Error fetching available products:', error);
+    } catch {
       throw new Error('Failed to fetch available products');
     }
   }
@@ -85,8 +73,7 @@ export class ProductServiceClient {
       }
 
       return result.data;
-    } catch (error) {
-      console.error('Error fetching products by category:', error);
+    } catch {
       throw new Error('Failed to fetch products by category');
     }
   }
@@ -94,22 +81,16 @@ export class ProductServiceClient {
   // Get all categories
   async getCategories(): Promise<Category[]> {
     try {
-      console.log('📂 ProductServiceClient: Fetching categories from API...');
       const response = await fetch(`${this.baseUrl}/categories`);
-      console.log('📂 ProductServiceClient: API response status:', response.status);
 
       const result = await response.json();
-      console.log('📂 ProductServiceClient: API response data:', result);
 
       if (!result.success) {
-        console.error('📂 ProductServiceClient: API returned error:', result.message);
         throw new Error(result.message || 'Error fetching categories');
       }
 
-      console.log('📂 ProductServiceClient: Successfully fetched categories:', result.data?.length || 0, 'categories');
       return result.data;
-    } catch (error) {
-      console.error('📂 ProductServiceClient: Error fetching categories:', error);
+    } catch {
       throw new Error('Failed to fetch categories');
     }
   }
@@ -117,7 +98,6 @@ export class ProductServiceClient {
   // Create a new product
   async createProduct(productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product> {
     try {
-      console.log('➕ ProductServiceClient: Creating new product:', productData);
       const response = await fetch(`${this.baseUrl}/products`, {
         method: 'POST',
         headers: {
@@ -126,19 +106,14 @@ export class ProductServiceClient {
         body: JSON.stringify(productData),
       });
 
-      console.log('➕ ProductServiceClient: API response status:', response.status);
       const result = await response.json();
-      console.log('➕ ProductServiceClient: API response data:', result);
 
       if (!result.success) {
-        console.error('➕ ProductServiceClient: API returned error:', result.message);
         throw new Error(result.message || 'Error creating product');
       }
 
-      console.log('➕ ProductServiceClient: Successfully created product:', result.data);
       return result.data;
-    } catch (error) {
-      console.error('➕ ProductServiceClient: Error creating product:', error);
+    } catch {
       throw new Error('Failed to create product');
     }
   }
@@ -161,8 +136,7 @@ export class ProductServiceClient {
       }
 
       return result.data;
-    } catch (error) {
-      console.error('Error updating product:', error);
+    } catch {
       throw new Error('Failed to update product');
     }
   }
@@ -179,8 +153,7 @@ export class ProductServiceClient {
       if (!result.success) {
         throw new Error(result.message || 'Error deleting product');
       }
-    } catch (error) {
-      console.error('Error deleting product:', error);
+    } catch {
       throw new Error('Failed to delete product');
     }
   }
@@ -196,8 +169,7 @@ export class ProductServiceClient {
       }
 
       return result.data;
-    } catch (error) {
-      console.error('Error searching products:', error);
+    } catch {
       throw new Error('Failed to search products');
     }
   }

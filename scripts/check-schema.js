@@ -10,10 +10,7 @@ if (!supabaseUrl || !supabaseKey) {
 }
 
 const supabase = createClient(supabaseUrl, supabaseKey);
-
 async function checkSchema() {
-  console.log('🔍 Verificando esquema de la tabla sales...');
-
   try {
     // Intentar insertar un registro de prueba
     const testData = {
@@ -33,9 +30,6 @@ async function checkSchema() {
       status: 'completed',
       notes: null,
     };
-
-    console.log('🧪 Datos de prueba:', testData);
-
     const { data, error } = await supabase
       .from('sales')
       .insert([testData])
@@ -49,19 +43,12 @@ async function checkSchema() {
       console.error('❌ Detalles:', error.details);
       console.error('❌ Hint:', error.hint);
     } else {
-      console.log('✅ Registro de prueba insertado exitosamente:', data);
-
       // Limpiar el registro de prueba
-      const { error: deleteError } = await supabase
+      await supabase
         .from('sales')
         .delete()
         .eq('id', data.id);
-
-      if (deleteError) {
-        console.log('⚠️ No se pudo eliminar el registro de prueba:', deleteError);
-      } else {
-        console.log('🧹 Registro de prueba eliminado');
-      }
+      // Ignore delete errors
     }
   } catch (err) {
     console.error('❌ Error general:', err);

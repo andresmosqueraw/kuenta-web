@@ -35,37 +35,24 @@ export function PosHeader(props: PosHeaderProps) {
 
   // Load restaurants from Supabase if not provided
   useEffect(() => {
-    console.log('🏪 PosHeader: useEffect triggered', {
-      propRestaurantsLength: propRestaurants.length,
-      hasLoaded,
-      loading,
-      currentRestaurantsCount: restaurants.length,
-    });
-
     // Prevent multiple loads only if we already have restaurants or are currently loading
     if ((hasLoaded && restaurants.length > 0) || loading) {
-      console.log('🏪 PosHeader: Skipping load - already loaded or loading');
       return;
     }
 
     if (propRestaurants.length === 0) {
       const loadRestaurants = async () => {
         try {
-          console.log('🏪 PosHeader: Loading restaurants from Supabase...');
           setLoading(true);
           setError(null);
           const data = await restaurantServiceClient.getRestaurants();
-          console.log('🏪 PosHeader: Restaurants loaded successfully:', data.length, 'restaurants');
-          console.log('🏪 PosHeader: Setting restaurants state with:', data);
           setRestaurants(data);
           setHasLoaded(true);
 
           // Pre-load products for all restaurants
-          console.log('🚀 PosHeader: Pre-loading products for all restaurants...');
           data.forEach(async (restaurant) => {
             try {
               await globalCache.preloadRestaurantData(restaurant.id);
-              console.log('✅ PosHeader: Products pre-loaded for restaurant:', restaurant.name);
             } catch (_error) {
               console.error('❌ PosHeader: Error pre-loading products for restaurant:', restaurant.name, _error);
             }
@@ -74,23 +61,19 @@ export function PosHeader(props: PosHeaderProps) {
           console.error('🏪 PosHeader: Error loading restaurants:', _err);
           setError('Error al cargar los restaurantes');
         } finally {
-          console.log('🏪 PosHeader: Setting loading to false');
           setLoading(false);
         }
       };
 
       loadRestaurants();
     } else {
-      console.log('🏪 PosHeader: Using prop restaurants:', propRestaurants);
       setRestaurants(propRestaurants);
       setHasLoaded(true);
 
       // Pre-load products for all restaurants
-      console.log('🚀 PosHeader: Pre-loading products for all prop restaurants...');
       propRestaurants.forEach(async (restaurant) => {
         try {
           await globalCache.preloadRestaurantData(restaurant.id);
-          console.log('✅ PosHeader: Products pre-loaded for restaurant:', restaurant.name);
         } catch (_error) {
           console.error('❌ PosHeader: Error pre-loading products for restaurant:', restaurant.name, _error);
         }
@@ -103,33 +86,15 @@ export function PosHeader(props: PosHeaderProps) {
     if (restaurants.length > 0 && !selectedRestaurant && !title) {
       const firstRestaurant = restaurants[0];
       if (firstRestaurant) {
-        console.log('🏪 PosHeader: Auto-selecting first restaurant:', firstRestaurant.name);
-        console.log('🏪 PosHeader: onSelectRestaurant function:', typeof onSelectRestaurant);
         if (onSelectRestaurant) {
-          console.log('🏪 PosHeader: Calling onSelectRestaurant with:', firstRestaurant);
           onSelectRestaurant(firstRestaurant);
-        } else {
-          console.log('🏪 PosHeader: onSelectRestaurant is not provided');
         }
       }
-    } else if (title) {
-      console.log('🏪 PosHeader: Skipping auto-selection - in POS context with title:', title);
     }
   }, [restaurants, selectedRestaurant, onSelectRestaurant, title]);
 
   const displayTitle = title || selectedRestaurant?.name || 'Restaurante';
   const displaySubtitle = subtitle || selectedRestaurant?.address || 'Dirección';
-
-  // Debug logs for render state
-  console.log('🏪 PosHeader: Render state:', {
-    loading,
-    error,
-    restaurantsCount: restaurants.length,
-    selectedRestaurant: selectedRestaurant?.name,
-    isDropdownOpen,
-    displayTitle,
-    displaySubtitle,
-  });
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -202,7 +167,6 @@ export function PosHeader(props: PosHeaderProps) {
                       </div>
 
                       {(() => {
-                        console.log('🏪 PosHeader: Dropdown render logic:', { loading, error, restaurantsLength: restaurants.length });
                         return null;
                       })()}
                       {loading
@@ -248,7 +212,6 @@ export function PosHeader(props: PosHeaderProps) {
                               )
                             : (
                                 (() => {
-                                  console.log('🏪 PosHeader: Rendering restaurants list:', restaurants);
                                   return restaurants.map(restaurant => (
                                     <button
                                       className={`w-full rounded-lg px-3 py-3 text-left transition-colors ${
