@@ -93,9 +93,6 @@ export default function ConfigPage() {
         prev.map(r => r.id === selectedRestaurant.id ? updatedRestaurant : r),
       );
 
-      // Save to localStorage
-      localStorage.setItem('selectedRestaurant', JSON.stringify(updatedRestaurant));
-
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
     } catch (error) {

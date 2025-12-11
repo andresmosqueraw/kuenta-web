@@ -19,27 +19,12 @@ export default function OrdersPage() {
   const [selectedSale, setSelectedSale] = useState<SaleWithItems | null>(null);
   const [showModal, setShowModal] = useState(false);
 
-  // Load selected restaurant from localStorage on mount
-  useEffect(() => {
-    const savedRestaurant = localStorage.getItem('selectedRestaurant');
-    if (savedRestaurant) {
-      try {
-        const restaurant = JSON.parse(savedRestaurant);
-        setSelectedRestaurant(restaurant);
-      } catch {
-        // Ignore parsing errors
-      }
-    }
-  }, []);
-
   const handleNavigate = (path: string) => {
     router.push(path);
   };
 
   const handleSelectRestaurant = (restaurant: Restaurant) => {
     setSelectedRestaurant(restaurant);
-    // Save selected restaurant to localStorage for persistence across pages
-    localStorage.setItem('selectedRestaurant', JSON.stringify(restaurant));
   };
 
   const handleSelectSale = (sale: SaleWithItems) => {

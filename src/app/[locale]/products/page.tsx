@@ -31,19 +31,6 @@ export default function ProductsPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
 
-  // Load selected restaurant from localStorage on mount
-  useEffect(() => {
-    const savedRestaurant = localStorage.getItem('selectedRestaurant');
-    if (savedRestaurant) {
-      try {
-        const restaurant = JSON.parse(savedRestaurant);
-        setSelectedRestaurant(restaurant);
-      } catch {
-        // Ignore parsing errors
-      }
-    }
-  }, []);
-
   // Default restaurant ID - in a real app, this would come from user context
   const restaurantId = selectedRestaurant?.id || 'default-restaurant-id';
 
@@ -53,8 +40,6 @@ export default function ProductsPage() {
 
   const handleSelectRestaurant = (restaurant: Restaurant) => {
     setSelectedRestaurant(restaurant);
-    // Save selected restaurant to localStorage for persistence across pages
-    localStorage.setItem('selectedRestaurant', JSON.stringify(restaurant));
   };
 
   // Function to force reload data from Supabase (bypass cache)

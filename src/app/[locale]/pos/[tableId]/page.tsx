@@ -48,18 +48,8 @@ export default function PosTablePage(props: PosTablePageProps) {
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
 
-  // Load selected restaurant from localStorage on mount
+  // Initialize without persisted storage
   useEffect(() => {
-    const savedRestaurant = localStorage.getItem('selectedRestaurant');
-
-    if (savedRestaurant) {
-      try {
-        const restaurant = JSON.parse(savedRestaurant);
-        setSelectedRestaurant(restaurant);
-      } catch (error) {
-        console.error('❌ [POS] Error parsing saved restaurant:', error);
-      }
-    }
     setIsInitializing(false);
   }, []);
 
@@ -102,7 +92,7 @@ export default function PosTablePage(props: PosTablePageProps) {
         return;
       }
 
-      // Fallback to localStorage cache
+      // Fallback to in-memory cache
       if (isCacheValid(restaurantId)) {
         const cachedProducts = getCachedProducts(restaurantId);
         const cachedCategories = getCachedCategories(restaurantId);
@@ -215,70 +205,10 @@ export default function PosTablePage(props: PosTablePageProps) {
     // Listen for custom events
     window.addEventListener('productChange', handleProductChange as EventListener);
 
-    // Also check localStorage for cross-tab notifications
-    const checkForNotifications = () => {
-      const notification = localStorage.getItem('productChangeNotification');
-      if (notification) {
-        try {
-          const { restaurantId: changedRestaurantId } = JSON.parse(notification);
-          if (changedRestaurantId === restaurantId) {
-            handleProductChange({ detail: { restaurantId: changedRestaurantId } } as CustomEvent);
-            // Clear the notification to avoid duplicate processing
-            localStorage.removeItem('productChangeNotification');
-          }
-        } catch {
-          // Ignore parsing errors for notifications
-        }
-      }
-    };
-
-    // Check for notifications on mount
-    checkForNotifications();
-
-    // Set up interval to check for cross-tab notifications
-    const interval = setInterval(checkForNotifications, 1000);
-
     return () => {
       window.removeEventListener('productChange', handleProductChange as EventListener);
-      clearInterval(interval);
     };
   }, [restaurantId]);
-
-  // Cargar carrito desde localStorage al montar el componente
-  useEffect(() => {
-    if (!restaurantId || restaurantId === 'default-restaurant-id') {
-      return;
-    }
-
-    const cartKey = `cart_${restaurantId}_${tableId}`;
-    try {
-      const savedCart = localStorage.getItem(cartKey);
-      if (savedCart) {
-        const parsedCart = JSON.parse(savedCart);
-        setCart(parsedCart);
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  }, [tableId, restaurantId]);
-
-  // Guardar carrito en localStorage cuando cambie
-  useEffect(() => {
-    if (!restaurantId || restaurantId === 'default-restaurant-id') {
-      return;
-    }
-
-    const cartKey = `cart_${restaurantId}_${tableId}`;
-    try {
-      if (cart.length > 0) {
-        localStorage.setItem(cartKey, JSON.stringify(cart));
-      } else {
-        localStorage.removeItem(cartKey);
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  }, [cart, tableId, restaurantId]);
 
   const handleNavigate = (path: string) => {
     router.push(path);
@@ -495,16 +425,10 @@ export default function PosTablePage(props: PosTablePageProps) {
 
       await saleServiceClient.createSaleItems(saleItems);
 
-      // Limpiar el carrito y el localStorage
+      // Limpiar el carrito
       setCart([]);
       setCash(0);
       setChange(0);
-
-      // Limpiar el localStorage
-      if (selectedRestaurant && tableId) {
-        const cartKey = `cart_${selectedRestaurant.id}_${tableId}`;
-        localStorage.removeItem(cartKey);
-      }
 
       // Emitir evento para notificar a otros componentes
       window.dispatchEvent(new CustomEvent('cartChanged', {
